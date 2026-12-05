@@ -29,7 +29,7 @@ import type { Rig } from '../world/rig.ts';
 import { initLook } from '../art/look.ts';
 import { loadWorld, persist, resetWorld, type World } from '../world/state.ts';
 import { load, save } from './save.ts';
-import { recordPlay } from './player.ts';
+import { recordPlay } from '../../kit/profile.ts';
 
 /** The ARA Games hub this game is part of (same Pages host). Linked from the title when deployed. */
 const ARA_GAMES_URL = 'https://aramakes.github.io/ara-games/';
