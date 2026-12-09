@@ -62,6 +62,10 @@ async function chatOnce(messages: Message[], opts: { model?: string; maxTokens?:
   const content = String(choice?.message?.content ?? '');
   if (content.trim() === '') {
     const u = body.usage;
+    // A thinking model can spend the whole budget on reasoning before any answer arrives: retrying the same
+    // request would burn six 30 s waits for the same truncation, so say what to raise instead.
+    if (choice?.finish_reason === 'length')
+      throw new Error(`model: max_tokens ${opts.maxTokens ?? Number(process.env.LLM_MAX_TOKENS ?? 24000)} used up by reasoning with no answer yet (raise LLM_MAX_TOKENS or maxTokens)`);
     throw new Error(`empty reply (finish ${choice?.finish_reason}, ${u?.completion_tokens} tokens, ${u?.completion_tokens_details?.reasoning_tokens} reasoning${body.error ? `, error ${JSON.stringify(body.error)}` : ''})`);
   }
   return content;
