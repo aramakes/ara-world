@@ -17,6 +17,7 @@ drawings are the spec, and on ARA Makes she checks the game against them.
 | Houses | 11 designs to build on the map, then furnish in build mode |
 | Things | Over 3,600: furniture, decorations, plants, toys and food. Fridges, boxes and shelves open, and their things are inside |
 | Every day | 366 daily gifts at the post office. Miss a day and you get two the next day |
+| Read aloud | A speaker button narrates the welcome, every place and floor sign, and 40 featured things you can tap. The clips are cut by a local voice model (`npm run voice`); with the voice off, or a clip missing, the game stays silent and fully playable |
 | Draw pad | Draw your own objects and put them in the world |
 
 It works offline and can be installed to a tablet's home screen. Coins are shared with the other ARA games through
@@ -30,6 +31,7 @@ Needs Node.js 22 or later.
 npm install
 npm run dev        # play it at the address Vite prints
 npm run check      # type-check, unit tests, and every data file checked against its rules
+npm run voice      # cut the read-aloud clips into public/audio (downloads a voice model once, into .hf-cache)
 npm run build      # the site, in dist/ (relative paths, works from any folder)
 npm run e2e        # headless play tests in a hidden browser (run `npx playwright install chromium` once first)
 ```
@@ -47,6 +49,7 @@ Every push to `main` is checked, built and published to GitHub Pages ([`.github/
 | `src/data/*.json` | The content: places, characters, houses, items, daily gifts, feelings and shelf stock |
 | `schemas/` | The rules each kind of content must follow, with tests |
 | `tools/validate-data.ts` | Checks every data file against its rules (`npm run validate`) |
+| `tools/voicegen.ts` | Cuts the read-aloud clips (`npm run voice`); the game and the tests check the result |
 | `tools/smoke.ts`, `play-test.ts`, `menu-test.ts`, `draw-test.ts`, `build-test.ts` | The headless play tests (`npm run e2e`) |
 | [`ROADMAP.md`](ROADMAP.md) | What's done and what's next |
 

@@ -15,6 +15,7 @@ import { themeFor } from '../art/themes.ts';
 import { COLORS, label, pillButton, roundButton } from '../ui/kit.ts';
 import { itemThumb } from '../ui/creator.ts';
 import { playSound } from '../ui/sound.ts';
+import { floorText, placeText } from '../app/narration.ts';
 import { COOKS, MOUNTS, SALON, SCREENS, SPLASH, SWINGS, SWITCHES, containerOf, fillInside, is, makeupKind, mountBack } from './behaviours.ts';
 import { emotions } from '../data/index.ts';
 import { Rig } from './rig.ts';
@@ -104,6 +105,8 @@ export class PlaceScene implements Scene {
     const p = places.get(placeId);
     const lot = game.world.lots[placeId];
     this.title.text = p ? `${p.emoji} ${p.name}` : `🏡 ${houses.get(lot?.house ?? '')?.name ?? 'Home'}`;
+    // The narrator greets the place by its sign (silent when the voice is off or the clip is missing).
+    void this.game.readAloud.speak('place', placeText(p ? p.name : houses.get(lot?.house ?? '')?.name ?? 'Home'));
     // Homes open indoors (the garden is a swipe away).
     if (lot) {
       const indoor = this.floorData.findIndex((f) => !f.outdoor);
@@ -423,6 +426,9 @@ export class PlaceScene implements Scene {
       }
       const tap = Math.hypot(e.global.x - d.gx, e.global.y - d.gy) < 10 && performance.now() - d.at < 350;
       if (tap) {
+        // A featured story item tells its own line when tapped (silent for everything else).
+        const story = this.game.storyAt(this.placeId, d.thing.item);
+        if (story) void this.game.readAloud.speak('story', story);
         // A tap: the thing goes back where it was and does a happy little bounce.
         d.sprite.position.set(d.thing.x, -d.thing.y);
         this.bounce(d.sprite);
@@ -828,6 +834,8 @@ export class PlaceScene implements Scene {
     this.camYTarget = this.floorTop[i];
     this.drawIndicator();
     this.game.rememberWhere();
+    // Floors are read like signs: the bare floor name.
+    void this.game.readAloud.speak('floor', floorText(this.floorData[i].name));
   }
 
   private clampCamX(x: number): number {

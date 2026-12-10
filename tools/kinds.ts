@@ -11,6 +11,7 @@ import { planErrors, type PlanEntry } from '../schemas/plan.ts';
 import { checkSvg } from '../schemas/svg.ts';
 import { realStyleErrors } from '../schemas/style-real.ts';
 import { shelfStockErrors, type ShelfStock } from '../schemas/shelf-stock.ts';
+import { narrationErrors, type Narration } from '../schemas/read-aloud.ts';
 import { AGE_GROUPS, OBJECT_CATEGORIES, REQUIRED_ANCHORS, SIZE_BOUNDS, WEARABLE_CATEGORIES, isWearable } from '../schemas/vocab.ts';
 
 export type Entry = { id: string } & Record<string, unknown>;
@@ -40,6 +41,7 @@ export const FILES = {
   names: 'src/data/names.json',
   templateReal: 'src/data/templates-real.json',
   shelfStock: 'src/data/shelf-stock.json',
+  narration: 'src/data/narration.json',
 };
 
 const templates = () => new Map(load<Template>(FILES.template).map((t) => [t.id, t]));
@@ -277,6 +279,17 @@ export const KINDS: Record<string, Kind> = {
     prompt: '',
     data: FILES.shelfStock,
     errors: (e, all) => shelfStockErrors(as<ShelfStock>(e), as<ShelfStock[]>(all), { items: items(), templates: templates(), places: new Map(load<Place>(FILES.place).map((p) => [p.id, p])) }),
+  },
+  // Read-aloud lines, written by hand: no prompt, checked against the items and places they talk about.
+  narration: {
+    prompt: '',
+    data: FILES.narration,
+    errors: (e, all) =>
+      narrationErrors(as<Narration>(e), as<Narration[]>(all), {
+        items: items(),
+        places: new Map(load<Place>(FILES.place).map((p) => [p.id, p])),
+        shelfStock: load<ShelfStock>(FILES.shelfStock),
+      }),
   },
   names: {
     prompt: 'prompts/names.txt',

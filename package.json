@@ -11,6 +11,7 @@
     "validate": "node tools/validate-data.ts",
     "check": "tsc --noEmit && vitest run && node tools/validate-data.ts",
     "gen": "node tools/qwen-gen.ts",
+    "voice": "node tools/voicegen.ts",
     "sheet": "node tools/contact-sheet.ts",
     "e2e": "node tools/smoke.ts && node tools/play-test.ts && node tools/menu-test.ts && node tools/draw-test.ts && node tools/build-test.ts"
   },
@@ -19,9 +20,11 @@
     "pixi.js": "^8.22.0"
   },
   "devDependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.5",
     "fast-xml-parser": "^5.11.2",
+    "kokoro-js": "^1.2.1",
     "playwright": "^1.64.1",
     "svg-path-bbox": "^2.1.0",
     "typescript": "^7.0.2",

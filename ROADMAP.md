@@ -27,6 +27,9 @@ What's next for the game. Her notes (15 pages, 2026-10-18) are the spec; this li
       and 365 days of daily gifts and decorations.
 
 ## Done
+- Read aloud: a speaker button (on by default, remembered) narrates the first-run welcome, every place and floor
+  sign, and 40 featured things you can tap. Clips are cut at build time by a local voice model (`npm run voice`),
+  precached offline, and a missing clip or manifest just means silence — the game stays fully playable.
 - Part of ARA Games: the hub (`the ARA Games folder`, publishes to https://aramakes.github.io/ara-games/) lists this game
   and shares one player profile (coins, unlocks, plays) through the `ara-games` IndexedDB; an "ARA Games" button sits on the title when deployed.
 - 20 new salon hairstyles: 5 of Qwen's kept, 15 redrawn by Claude (`tools/real-hair-2.ts`).

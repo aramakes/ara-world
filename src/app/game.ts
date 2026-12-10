@@ -30,6 +30,9 @@ import { initLook } from '../art/look.ts';
 import { loadWorld, persist, resetWorld, type World } from '../world/state.ts';
 import { load, save } from './save.ts';
 import { recordPlay } from '../../kit/profile.ts';
+import { ReadAloud, unlockNarration } from '../ui/read-aloud.ts';
+import narrationLines from '../data/narration.json';
+import type { Narration } from '../../schemas/read-aloud.ts';
 
 /** The ARA Games hub this game is part of (same Pages host). Linked from the title when deployed. */
 const ARA_GAMES_URL = 'https://aramakes.github.io/ara-games/';
@@ -55,6 +58,10 @@ export class Game {
   readonly travelPicker = new TravelPicker();
   private overlay = new Container();
   private musicButton = new Container();
+  private readButton = new Container();
+  readonly readAloud = new ReadAloud();
+  /** The story path: "<placeId>:<itemId>" to the hand-written line, tapped things narrate themselves. */
+  private storyLines = new Map<string, string>();
   private played = false;
   readonly menu: Menu;
 
@@ -72,6 +79,11 @@ export class Game {
     // Music on/off, next to the sky buttons.
     this.drawMusic();
     this.hud.extras.addChild(this.musicButton);
+    // Read-aloud on/off beside the music button; the featured story items narrate themselves when tapped.
+    for (const n of narrationLines as Narration[]) if (n.scene === 'story' && n.itemId && n.placeId) this.storyLines.set(`${n.placeId}:${n.itemId}`, n.text);
+    this.drawRead();
+    void this.readAloud.ready.then(() => this.drawRead());
+    this.hud.extras.addChild(this.readButton);
     this.menu = new Menu({
       music: musicOn,
       toggleMusic: async () => {
@@ -107,6 +119,13 @@ export class Game {
   async start(): Promise<void> {
     await initLook();
     this.world = await loadWorld();
+    // First run: the welcome lines, once. If the browser has not allowed sound yet they wait for the first tap.
+    const seen = await load<boolean>('welcome_seen', false);
+    if (!seen) {
+      await save('welcome_seen', true);
+      for (const n of narrationLines as Narration[]) if (n.scene === 'welcome') void this.readAloud.speak('welcome', n.text);
+    }
+    window.addEventListener('pointerdown', () => void unlockNarration(), { once: true });
     // Come back to where they were before the refresh (the title stays underneath, so back works as before). Read it
     // before building the stack, which would otherwise save the title over it.
     const where = await load<Where>('where', null);
@@ -134,6 +153,19 @@ export class Game {
       await toggleMusic();
       this.drawMusic();
     }, 70));
+  }
+
+  private drawRead(): void {
+    this.readButton.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.readButton.addChild(roundButton(this.readAloud.on ? '🗣️' : '🤫', async () => {
+      await this.readAloud.toggle();
+      this.drawRead();
+    }, 70));
+  }
+
+  /** The story line for an item in a place, when it is one of the featured ones. */
+  storyAt(placeId: string, itemId: string): string | null {
+    return this.storyLines.get(`${placeId}:${itemId}`) ?? null;
   }
 
   play(): void {
@@ -314,6 +346,7 @@ export class Game {
     this.hud.layout(w, h);
     this.sky.layout(w);
     this.musicButton.position.set(w - 386, 56);
+    this.readButton.position.set(w - 472, 56);
     this.menu.layout(w, h);
     this.peopleBar.layout(w, h);
     this.toast.layout(w, h);

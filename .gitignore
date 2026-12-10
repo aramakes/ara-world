@@ -3,3 +3,4 @@ dist
 .qwen-runs
 out
 .env.llm
+.hf-cache
