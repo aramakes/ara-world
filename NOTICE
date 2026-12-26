@@ -1,0 +1,8 @@
+Third-Party Notices
+===================
+
+This project includes or uses the following third-party components:
+
+- @resvg/resvg-js (MPL-2.0) — dev-only SVG-to-PNG rasterizer used at
+  build time for contact sheets and generated assets. The library is
+  never bundled into the web game runtime.
