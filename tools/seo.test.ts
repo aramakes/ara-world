@@ -84,10 +84,11 @@ describe('SEO kit for ARA World', () => {
         expect(content, label).toMatch(/Cloudflare Web Analytics/i);
         expect(content, label).toContain('static.cloudflareinsights.com');
         expect(content, label).toMatch(/cookie-free/i);
-        expect(content, label).toMatch(/anonymous,\s*aggregate/i);
-        expect(content, label).toMatch(/no cross-site tracking/i);
-        expect(content, label).toMatch(/no personal data/i);
-        expect(content.replace(/no cross-site tracking/gi, ''), label).not.toMatch(/\bno tracking\b/i);
+        expect(content, label).toMatch(/aggregate traffic and performance metrics/i);
+        expect(content, label).toMatch(/does not store personal information/i);
+        expect(content, label).not.toMatch(/no personal data collected/i);
+        expect(content, label).not.toMatch(/no cross-site tracking/i);
+        expect(content, label).not.toMatch(/\bno tracking\b/i);
       }
       expect(readRepoFile('README.md')).toContain('VITE_CF_BEACON_TOKEN');
     });

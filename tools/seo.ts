@@ -116,8 +116,8 @@ export function buildLlmsTxt(): string {
 - Runs directly in any modern desktop or mobile browser with no downloads, no accounts, and no ads. Works offline and can be installed to a home screen.
 
 ## Safety & Privacy
-- 100% free to play: no ads, no in-app purchases, no accounts, no cookies, no cross-site tracking, and no personal data collected.
-- Third-party analytics: production builds load the cookie-free Cloudflare Web Analytics beacon (\`static.cloudflareinsights.com\`) strictly for anonymous, aggregate traffic and performance metrics (page views, referrers, and Core Web Vitals); IP addresses are discarded at the edge with no fingerprinting or user profiles.
+- 100% free to play: no ads, no in-app purchases, no user accounts, and no advertising cookies.
+- Third-party analytics: production builds load the cookie-free Cloudflare Web Analytics beacon (\`static.cloudflareinsights.com\`) for aggregate traffic and performance metrics (page views, referrers, and Core Web Vitals). The game itself does not store personal information, and Cloudflare Web Analytics is designed to measure aggregate metrics without cookies, browser fingerprinting, or cross-site user profiles.
 - Coins and progress are shared with other ARA games through the same player profile stored locally in your browser (IndexedDB).
 - Part of the kid-safe ARA Games collection ("Ara" only — no full names, school, or home details anywhere).
 

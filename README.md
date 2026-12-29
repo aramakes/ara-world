@@ -65,4 +65,4 @@ written by hand to the same rules.
 
 - "Ara" only: no full names, school or home anywhere in the code, the site or the commits.
 - The games are for children: no ads, no purchases and no accounts.
-- Analytics: production builds load third-party, cookie-free Cloudflare Web Analytics (`static.cloudflareinsights.com`) strictly for anonymous, aggregate traffic and performance metrics (page views, referrers, and Core Web Vitals) — no cookies, no cross-site tracking, no fingerprinting, and no personal data collected. Override the public site token at build time with `VITE_CF_BEACON_TOKEN` (or set it to an empty string to disable the beacon).
+- Analytics: production builds load third-party, cookie-free Cloudflare Web Analytics (`static.cloudflareinsights.com`) for aggregate traffic and performance metrics (page views, referrers, and Core Web Vitals). The game itself does not store personal information, and Cloudflare Web Analytics is designed to measure aggregate metrics without cookies, browser fingerprinting, or cross-site user profiles. Override the public site token at build time with `VITE_CF_BEACON_TOKEN` (or set it to an empty string to disable the beacon).
