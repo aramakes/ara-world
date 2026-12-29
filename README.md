@@ -49,6 +49,7 @@ Every push to `main` is checked, built and published to GitHub Pages ([`.github/
 | `src/data/*.json` | The content: places, characters, houses, items, daily gifts, feelings and shelf stock |
 | `schemas/` | The rules each kind of content must follow, with tests |
 | `tools/validate-data.ts` | Checks every data file against its rules (`npm run validate`) |
+| `tools/seo.ts` | Single source for production SEO/AI-discovery tags, `robots.txt`, `sitemap.xml`, and `llms.txt` (wired in `vite.config.ts`) |
 | `tools/voicegen.ts` | Cuts the read-aloud clips (`npm run voice`); the game and the tests check the result |
 | `tools/smoke.ts`, `play-test.ts`, `menu-test.ts`, `draw-test.ts`, `build-test.ts` | The headless play tests (`npm run e2e`) |
 | [`ROADMAP.md`](ROADMAP.md) | What's done and what's next |
@@ -64,3 +65,4 @@ written by hand to the same rules.
 
 - "Ara" only: no full names, school or home anywhere in the code, the site or the commits.
 - The games are for children: no ads, no purchases and no accounts.
+- Analytics: production builds load third-party, cookie-free Cloudflare Web Analytics (`static.cloudflareinsights.com`) strictly for anonymous, aggregate traffic and performance metrics (page views, referrers, and Core Web Vitals) — no cookies, no cross-site tracking, no fingerprinting, and no personal data collected. Override the public site token at build time with `VITE_CF_BEACON_TOKEN` (or set it to an empty string to disable the beacon).

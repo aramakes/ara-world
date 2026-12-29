@@ -1,5 +1,8 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  buildCloudflareBeaconScript,
   buildJsonLd,
   buildLlmsTxt,
   buildRobotsTxt,
@@ -11,6 +14,9 @@ import {
   HUB_URL,
   injectSeoIntoHtml,
 } from './seo.ts';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const readRepoFile = (relPath: string) => readFileSync(resolve(ROOT, relPath), 'utf8');
 
 describe('SEO kit for ARA World', () => {
   describe('buildJsonLd', () => {
@@ -59,22 +65,52 @@ describe('SEO kit for ARA World', () => {
     });
   });
 
-  describe('buildLlmsTxt', () => {
+  describe('buildLlmsTxt and README privacy alignment', () => {
     it('describes the game and links to hub and play URL', () => {
       const txt = buildLlmsTxt();
       expect(txt).toContain('# ARA World');
       expect(txt).toContain(GAME_URL);
       expect(txt).toContain(HUB_URL);
       expect(txt).toContain('Safety & Privacy');
-      expect(txt).toContain('Cloudflare Web Analytics');
+    });
+
+    it('accurately discloses third-party Cloudflare Web Analytics in llms.txt and README.md', () => {
+      const docs: Array<[string, string]> = [
+        ['llms.txt', buildLlmsTxt()],
+        ['README.md', readRepoFile('README.md')],
+      ];
+      for (const [label, content] of docs) {
+        expect(content, label).toMatch(/third-party/i);
+        expect(content, label).toMatch(/Cloudflare Web Analytics/i);
+        expect(content, label).toContain('static.cloudflareinsights.com');
+        expect(content, label).toMatch(/cookie-free/i);
+        expect(content, label).toMatch(/anonymous,\s*aggregate/i);
+        expect(content, label).toMatch(/no cross-site tracking/i);
+        expect(content, label).toMatch(/no personal data/i);
+        expect(content.replace(/no cross-site tracking/gi, ''), label).not.toMatch(/\bno tracking\b/i);
+      }
+      expect(readRepoFile('README.md')).toContain('VITE_CF_BEACON_TOKEN');
     });
   });
 
   describe('Cloudflare beacon', () => {
-    it('has the correct token and script URL', () => {
+    it('has the default public site token and script URL', () => {
       expect(CLOUDFLARE_BEACON_SCRIPT).toContain('https://static.cloudflareinsights.com/beacon.min.js');
-      expect(CLOUDFLARE_BEACON_SCRIPT).toContain(CLOUDFLARE_BEACON_TOKEN);
+      expect(CLOUDFLARE_BEACON_SCRIPT).toContain(JSON.stringify({ token: CLOUDFLARE_BEACON_TOKEN }));
       expect(CLOUDFLARE_BEACON_SCRIPT).toContain('data-cf-beacon');
+    });
+
+    it('supports disabling via empty/whitespace token and safely escapes custom tokens', () => {
+      expect(buildCloudflareBeaconScript('')).toBe('');
+      expect(buildCloudflareBeaconScript('   ')).toBe('');
+
+      const custom = buildCloudflareBeaconScript(`abc'123<&>`);
+      expect(custom).toContain('static.cloudflareinsights.com/beacon.min.js');
+      expect(custom).toContain('&#39;');
+      expect(custom).toContain('&lt;');
+      expect(custom).toContain('&amp;');
+      expect(custom).toContain('&gt;');
+      expect(custom).not.toContain(`abc'123<&>`);
     });
   });
 
@@ -111,11 +147,60 @@ describe('SEO kit for ARA World', () => {
       expect(beaconPos).toBeLessThan(headClose);
     });
 
+    it('omits the beacon when beaconToken is empty or whitespace', () => {
+      for (const token of ['', '   ']) {
+        const out = injectSeoIntoHtml(baseHtml, { beaconToken: token });
+        expect(out).toContain('application/ld+json');
+        expect(out).not.toContain('cloudflareinsights');
+      }
+    });
+
     it('escapes < in the JSON-LD payload', () => {
       const out = injectSeoIntoHtml(baseHtml);
       const jsonLdMatch = out.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
       expect(jsonLdMatch).not.toBeNull();
       expect(jsonLdMatch![1]).not.toContain('<');
+    });
+
+    it('fails loudly if required HTML markers are missing', () => {
+      expect(() => injectSeoIntoHtml('<html><head><title>Other</title></head></html>')).toThrow(/title/);
+      expect(() => injectSeoIntoHtml('<html><title>ARA World</title></html>')).toThrow(/<\/head>/);
+    });
+  });
+
+  describe('single source of truth wiring', () => {
+    it('keeps index.html free of duplicated SEO tags and transforms cleanly', () => {
+      const html = readRepoFile('index.html');
+      expect(html).toContain('<title>ARA World</title>');
+      expect(html).not.toContain('application/ld+json');
+      expect(html).not.toContain('cloudflareinsights');
+      expect(html).not.toContain('property="og:');
+      expect(html).not.toContain('name="twitter:');
+      expect(html).not.toContain('rel="canonical"');
+      expect(html).not.toContain('name="description"');
+
+      const out = injectSeoIntoHtml(html);
+      expect(out).toContain(`<title>${GAME_TITLE}</title>`);
+      expect(out).toContain('application/ld+json');
+      expect(out).toContain('static.cloudflareinsights.com/beacon.min.js');
+    });
+
+    it('does not keep duplicate static SEO files under public/', () => {
+      for (const name of ['robots.txt', 'sitemap.xml', 'llms.txt']) {
+        expect(existsSync(resolve(ROOT, 'public', name)), `public/${name} should be emitted by Vite build`).toBe(false);
+      }
+    });
+
+    it('wires tools/seo.ts into vite.config.ts as a build-only plugin', () => {
+      const config = readRepoFile('vite.config.ts');
+      expect(config).toContain("from './tools/seo.ts'");
+      expect(config).toContain("apply: 'build'");
+      expect(config).toContain('transformIndexHtml');
+      expect(config).toContain('generateBundle');
+      expect(config).toContain('VITE_CF_BEACON_TOKEN');
+      expect(config).toContain("fileName: 'robots.txt'");
+      expect(config).toContain("fileName: 'sitemap.xml'");
+      expect(config).toContain("fileName: 'llms.txt'");
     });
   });
 });

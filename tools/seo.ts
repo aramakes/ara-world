@@ -2,13 +2,30 @@ export const GAME_URL = 'https://aramakes.github.io/ara-world/';
 export const HUB_URL = 'https://aramakes.github.io/ara-games/';
 export const OG_IMAGE = 'https://aramakes.github.io/ara-games/og-card.png';
 export const YOUTUBE_CHANNEL = 'https://www.youtube.com/@ARA_Makes';
+// Public (non-secret) Cloudflare Web Analytics site token shared across aramakes.github.io
+// (same token used by ara-games and particle-sandbox). Override or set to "" via VITE_CF_BEACON_TOKEN.
 export const CLOUDFLARE_BEACON_TOKEN = '504e2c02cff5484c8492e10f00df7e23';
 
 export const GAME_TITLE = 'ARA World — Free, Ad-Free Browser Town Life Game | ARA Games';
 export const GAME_DESCRIPTION =
   'Explore a side-view town floor by floor, dress up 12 characters, feed pets, build and decorate 11 house designs, and open the post box for a daily gift. Free, ad-free, no accounts — runs in any browser by ARA Games.';
 
-export const CLOUDFLARE_BEACON_SCRIPT = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${CLOUDFLARE_BEACON_TOKEN}"}'></script>`;
+function escapeSingleQuotedAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+export function buildCloudflareBeaconScript(token = CLOUDFLARE_BEACON_TOKEN): string {
+  const trimmed = token.trim();
+  if (!trimmed) return '';
+  const payload = escapeSingleQuotedAttr(JSON.stringify({ token: trimmed }));
+  return `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${payload}'></script>`;
+}
+
+export const CLOUDFLARE_BEACON_SCRIPT = buildCloudflareBeaconScript(CLOUDFLARE_BEACON_TOKEN);
 
 export function buildJsonLd(): string {
   const graph = {
@@ -99,8 +116,8 @@ export function buildLlmsTxt(): string {
 - Runs directly in any modern desktop or mobile browser with no downloads, no accounts, and no ads. Works offline and can be installed to a home screen.
 
 ## Safety & Privacy
-- 100% free to play: no ads, no in-app purchases, no cookies, no cross-site tracking, and no personal data collected.
-- Uses cookie-free Cloudflare Web Analytics strictly for anonymous, aggregate traffic and performance metrics (page views, referrers, and Core Web Vitals); IP addresses are discarded at the edge with no fingerprinting or user profiles.
+- 100% free to play: no ads, no in-app purchases, no accounts, no cookies, no cross-site tracking, and no personal data collected.
+- Third-party analytics: production builds load the cookie-free Cloudflare Web Analytics beacon (\`static.cloudflareinsights.com\`) strictly for anonymous, aggregate traffic and performance metrics (page views, referrers, and Core Web Vitals); IP addresses are discarded at the edge with no fingerprinting or user profiles.
 - Coins and progress are shared with other ARA games through the same player profile stored locally in your browser (IndexedDB).
 - Part of the kid-safe ARA Games collection ("Ara" only — no full names, school, or home details anywhere).
 
@@ -111,10 +128,22 @@ export function buildLlmsTxt(): string {
 `;
 }
 
-export function injectSeoIntoHtml(html: string): string {
+export function injectSeoIntoHtml(html: string, options: { beaconToken?: string } = {}): string {
+  if (!/<title>ARA World<\/title>/.test(html)) {
+    throw new Error('injectSeoIntoHtml: expected <title>ARA World</title> marker in index.html');
+  }
+  if (!html.includes('</head>')) {
+    throw new Error('injectSeoIntoHtml: expected </head> marker in index.html');
+  }
+
   const jsonLdScript = `<script type="application/ld+json">\n${buildJsonLd().replace(/</g, '\\u003c')}\n</script>`;
+  const beaconScript = buildCloudflareBeaconScript(options.beaconToken ?? CLOUDFLARE_BEACON_TOKEN);
+  const headTail = beaconScript
+    ? `    ${jsonLdScript}\n    ${beaconScript}\n  </head>`
+    : `    ${jsonLdScript}\n  </head>`;
+
   return html
-    .replace('</head>', `    ${jsonLdScript}\n    ${CLOUDFLARE_BEACON_SCRIPT}\n  </head>`)
+    .replace('</head>', headTail)
     .replace(
       /<title>ARA World<\/title>/,
       `<title>${GAME_TITLE}</title>\n    <meta name="description" content="${GAME_DESCRIPTION}" />\n    <link rel="canonical" href="${GAME_URL}" />\n    <meta property="og:type" content="website" />\n    <meta property="og:site_name" content="ARA Games" />\n    <meta property="og:title" content="${GAME_TITLE}" />\n    <meta property="og:description" content="${GAME_DESCRIPTION}" />\n    <meta property="og:url" content="${GAME_URL}" />\n    <meta property="og:image" content="${OG_IMAGE}" />\n    <meta property="og:image:width" content="1200" />\n    <meta property="og:image:height" content="630" />\n    <meta name="twitter:card" content="summary_large_image" />\n    <meta name="twitter:title" content="${GAME_TITLE}" />\n    <meta name="twitter:description" content="${GAME_DESCRIPTION}" />\n    <meta name="twitter:image" content="${OG_IMAGE}" />`,
